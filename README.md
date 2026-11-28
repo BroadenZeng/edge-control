@@ -2,6 +2,8 @@
 
 让 AI 助手操作正在使用的 Microsoft Edge，使用现有的登录状态和扩展。
 
+当前版本 1.0.1，见 [VERSION](VERSION) 与 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 环境要求
 
 - Windows、Windows PowerShell 5.1。PowerShell 7 可运行部分调用；自动授权使用 Windows PowerShell。
@@ -16,13 +18,26 @@
 
 ### 2. 选择使用方式
 
-**方式一：安装本地技能**
+**方式一：接入 MCP（推荐）**
+
+`mcp-edge-server.mjs` 本身就是 MCP server，不带参数启动时走 stdio，不监听端口。支持 MCP 的客户端直接注册即可，工具共 26 个，与下面的 PowerShell 入口完全一致：
+
+```toml
+[mcp_servers.edge-control]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['<项目绝对路径>\mcp-edge-server.mjs']
+startup_timeout_sec = 60
+```
+
+客户端配置文件的格式各不相同，字段名以该客户端文档为准。这种方式不经过 shell，所以不受命令沙箱和执行策略影响，是 Codex、Claude Desktop、Cursor 这类客户端的首选。
+
+**方式二：安装本地技能**
 
 安装一次，之后使用无需重复安装。将下面的话发给 AI 助手：
 
 > 请将 GitHub 上 BroadenZeng 的 [edge-control 仓库](https://github.com/BroadenZeng/edge-control)安装为本地技能。
 
-**方式二：直接使用项目文件夹**
+**方式三：直接使用项目文件夹**
 
 无需安装技能，支持本地命令的 AI 助手可直接使用。[下载 ZIP](https://github.com/BroadenZeng/edge-control/archive/refs/heads/main.zip) 并解压，将实际文件夹路径告诉 AI 助手，例如：
 
@@ -61,4 +76,3 @@
 - [AI-GUIDE.md](AI-GUIDE.md)：工具用法与排错。
 - [更新日志](CHANGELOG.md)：项目更新记录。
 - [MIT 许可证](LICENSE)：允许使用、修改和分发，须保留版权声明和许可证文本。
-

@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { CFG } from './config.mjs';
 import { extraTools, extraCall } from './browser-tools.mjs';
@@ -18,6 +19,15 @@ const PORT = CFG.cdpPort;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ACTIVE_PORT_FILE = CFG.activePortFile;
 const HTTP_PORT = Number(process.argv[process.argv.indexOf('--http') + 1]) || Number(process.env.MCP_HTTP_PORT || 0);
+
+// 版本号单一来源：同目录 VERSION 文件。缺失时回退，不影响启动。
+const SERVER_VERSION = (() => {
+  try {
+    return readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'VERSION'), 'utf8').trim() || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+})();
 
 function activeEndpoint() {
   const [port, path] = readFileSync(ACTIVE_PORT_FILE, 'utf8').trim().split(/\r?\n/);
@@ -687,7 +697,7 @@ async function dispatch(req) {
     return { jsonrpc: '2.0', id, result: {
       protocolVersion: params && params.protocolVersion ? params.protocolVersion : '2024-11-05',
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'edge-control', version: '1.0.0' },
+      serverInfo: { name: 'edge-control', version: SERVER_VERSION },
     } };
   }
   if (method && method.startsWith('notifications/')) return null;
@@ -807,4 +817,3 @@ if (HTTP_PORT > 0) {
 }
 
 log(`ready  edge=` + EDGE + `  profile=` + PROFILE + `  cdp=` + (ACTIVE_PORT_FILE ? 'active-port-file' : BASE) + (HTTP_PORT ? `  http=` + HTTP_PORT : ''));
-

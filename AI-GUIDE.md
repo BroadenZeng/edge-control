@@ -8,6 +8,48 @@
 
 **无法用这套方法时，停止操作并告知用户实际故障；要改用任何其他工具、浏览器、桥或配置，先询问用户并取得明确同意。** 不得自行复制或迁移 profile、用目录联结绕过限制、强制结束 Edge、清理浏览器配置、删扩展或修改注册表策略。首次连接由用户手动处理授权提示；首次成功连接后，本工具重连会短暂尝试自动处理 Edge 远程调试提示。不要输出调试连接文件内容、Cookie 值或凭据。
 
+## 选择传输方式
+
+本服务同时支持两种传输。按客户端的执行能力选，不要默认用 shell。
+
+**MCP stdio（首选）**
+
+`mcp-edge-server.mjs` 不带 `--http` 参数启动时走 stdio 传输，不监听任何端口，只有拉起它的那个进程能调用。把它注册成客户端自身的 MCP server 即可：
+
+```toml
+[mcp_servers.edge-control]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['<项目绝对路径>\mcp-edge-server.mjs']
+startup_timeout_sec = 60
+```
+
+工具名与 HTTP 桥完全一致，共 26 个。stdio 进程由客户端主进程直接拉起，不经过该客户端的命令沙箱，因此不受"命令执行环境禁止访问本机端口"的限制。能用 MCP 的客户端优先用这一种。
+
+**HTTP 桥（`edge_mcp.ps1 -Ensure`）**
+
+留给只提供 shell、不支持 MCP 的客户端。它会监听 `127.0.0.1:9333`，所以额外要求两件事：调用方所在的执行环境允许本机网络访问，以及 PowerShell 执行策略允许运行脚本。执行策略受限时用 `powershell -ExecutionPolicy Bypass -File`。
+
+## 先判断失败在哪一层
+
+连接错误码本身就是线索，不要靠猜：
+
+| 现象 | 含义 | 下一步 |
+|---|---|---|
+| `10061` connection refused | 9333 没有进程监听，桥没起 | 用 `-Ensure` 启动桥 |
+| `10013` access denied | 连接在到达端口前就被调用方执行环境拦住 | 改用 stdio，或给该命令本机网络权限 |
+| `PSSecurityException` | PowerShell 执行策略禁止运行脚本 | `-ExecutionPolicy Bypass` |
+| `/json/version` 返回 404 | 正常现象 | 用 `edge_status` 判断，不要据此断言 Edge 未运行 |
+
+`10013` 不是"端口没开"。端口无人监听只会给出 `10061`；拿到 `10013` 说明请求在到达端口之前已被拒绝，问题在调用方的执行环境，不在桥、也不在 Edge。
+
+排错前先确认桥进程是否存在：
+
+```powershell
+Get-NetTCPConnection -LocalPort 9333 -State Listen
+```
+
+返回空就是桥没起。此时任何 `/health` 或 `/json/*` 请求都必然失败，与 Edge 当前状态无关，不要据此推断 Edge 有问题。
+
 ## 开始操作
 
 首次使用时，提示用户在 Edge 打开 `edge://inspect`，选择 **Remote debugging（远程调试）** 并自行启用当前浏览器实例的远程调试。如果找不到该选项，可能是 Edge 版本较旧：请用户打开 `edge://settings/help` 查看版本并更新，然后重新检查。浏览器策略或配置也可能影响该选项，不要仅凭缺少选项断定原因。
@@ -89,4 +131,3 @@ Edge 尚未运行时，可先使用 `& .\edge_mcp.ps1 -Tool edge_open -Ensure` �
 每次查找元素应先读取当前页面，元素选择器可能随页面变化。提交、上传、下载和页面跳转须结合状态或实际文件再次核验；不要将 `dispatched` 视为任务成功。跨域 iframe、复杂组件、网页原生文件选择对话框和历史控制台日志可能不受支持。监听功能仅在常驻桥保持连接期间有效，浏览器或桥重启后需重新开启。
 
 自动授权仅适用于 Windows 和 `-Ensure` 常驻桥的 Edge 调试端口文件连接；首次连接成功后本机保存状态，重连时监听最多 20 秒，最多点击一次。监听期间无法区分其他程序同时发起的 Edge 远程调试提示。`edge_auto_reset` 会删除状态，不会断开已有连接。
-

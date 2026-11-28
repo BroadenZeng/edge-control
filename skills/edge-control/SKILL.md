@@ -17,15 +17,20 @@ description: 控制用户正在使用的 Microsoft Edge，读取和操作指定�
 
 ## 操作
 
-先读取项目的 `AGENTS.md` 和 `AI-GUIDE.md`。在项目目录执行：
+先读取项目的 `AGENTS.md` 和 `AI-GUIDE.md`。
+
+客户端支持 MCP 时，把 `<项目路径>\mcp-edge-server.mjs` 注册为 MCP server，用 `node` 启动，不带参数即走 stdio 传输，工具与下面的 PowerShell 入口相同。这条路不经过 shell，不受命令沙箱和 PowerShell 执行策略影响，应优先采用。
+
+客户端只提供 shell 时，在项目目录执行：
 
 ```powershell
 & .\edge_mcp.ps1 -Tool edge_status -Ensure
 ```
+
+执行策略受限时改用 `powershell -ExecutionPolicy Bypass -File .\edge_mcp.ps1 -Tool edge_status -Ensure`。
 
 以返回的 Edge 版本和标签页判断连接；`health` 正常不代表 Edge 已连接。优先用 `tab_snapshot` 和 `tab_action` 操作用户指定的页面，并验证结果。匹配不到或匹配多个页面、元素时停止，避免误操作。
 
 保留用户的登录状态和未保存内容。密码、验证码及其他凭据由用户控制，不输出 Cookie、调试连接凭据或敏感数据。首次调试授权由用户处理；后续自动授权遵循项目配置。
 
 本方法不可用时说明错误；未经用户明确同意，不切换浏览器、控制工具、桥或配置，也不强制关闭 Edge、重置数据或修改安全策略。涉及写入、上传、提交或油猴脚本更新时，按用户授权操作并检查结果。
-
