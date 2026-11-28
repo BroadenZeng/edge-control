@@ -20,16 +20,20 @@
 
 **方式一：接入 MCP（推荐）**
 
-`mcp-edge-server.mjs` 本身就是 MCP server，不带参数启动时走 stdio，不监听端口。支持 MCP 的客户端直接注册即可，工具共 26 个，与下面的 PowerShell 入口完全一致：
+支持 MCP 的客户端优先用这一种。`mcp-edge-server.mjs` 本身就是 MCP server，不带参数启动即走 stdio，不监听端口，也不经过命令沙箱。将下面的话发给 AI 助手：
+
+> 请将 `D:\你的路径\edge-control\mcp-edge-server.mjs` 注册为 MCP 服务器，用 node 启动，走 stdio 传输。
+
+注册后可用 26 个工具，与下面两种方式完全一致。客户端配置格式各不相同，字段名以该客户端文档为准；Codex 的写法是：
 
 ```toml
 [mcp_servers.edge-control]
 command = 'C:\Program Files\nodejs\node.exe'
-args = ['<项目绝对路径>\mcp-edge-server.mjs']
+args = ['D:\你的路径\edge-control\mcp-edge-server.mjs']
 startup_timeout_sec = 60
 ```
 
-客户端配置文件的格式各不相同，字段名以该客户端文档为准。这种方式不经过 shell，所以不受命令沙箱和执行策略影响，是 Codex、Claude Desktop、Cursor 这类客户端的首选。
+这种方式不经过 shell，所以不受命令沙箱和 PowerShell 执行策略影响。
 
 **方式二：安装本地技能**
 
