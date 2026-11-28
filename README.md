@@ -24,7 +24,12 @@
 
 > 请将 `D:\你的路径\edge-control\mcp-edge-server.mjs` 注册为 MCP 服务器，用 node 启动，走 stdio 传输。
 
-注册后可用 26 个工具，与下面两种方式完全一致。客户端配置格式各不相同，字段名以该客户端文档为准；Codex 的写法是：
+注册后可用 26 个工具，与下面两种方式完全一致。这种方式不经过 shell，所以不受命令沙箱和 PowerShell 执行策略影响。
+
+<details>
+<summary>需要手动配置时的写法</summary>
+
+客户端配置格式各不相同，字段名以该客户端文档为准。Codex 的写法是：
 
 ```toml
 [mcp_servers.edge-control]
@@ -33,7 +38,7 @@ args = ['D:\你的路径\edge-control\mcp-edge-server.mjs']
 startup_timeout_sec = 60
 ```
 
-这种方式不经过 shell，所以不受命令沙箱和 PowerShell 执行策略影响。
+</details>
 
 **方式二：安装本地技能**
 
