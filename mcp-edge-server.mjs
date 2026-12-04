@@ -48,14 +48,14 @@ async function cdpVersion() {
   return r.json();
 }
 
-const KEEP_CDP = !!ACTIVE_PORT_FILE && (process.env.EDGE_KEEP_CDP === '1' || HTTP_PORT > 0);
+const KEEP_CDP = !!ACTIVE_PORT_FILE;
 let sharedBrowserPromise = null;
 let sharedBrowserSocket = null;
 const consent = createConsentController({ stateRoot: process.platform === 'win32' ? process.env.LOCALAPPDATA : '', kitDir: CFG.kitDir, profileDir: PROFILE, watcherPath: join(CFG.kitDir, 'auto-allow-debug.ps1') });
 
 async function openBrowserConnection() {
   const v = await cdpVersion();
-  const stopWatcher = (ACTIVE_PORT_FILE && HTTP_PORT > 0) ? consent.start() : () => {};
+  const stopWatcher = ACTIVE_PORT_FILE ? consent.start() : () => {};
   let ws;
   try { ws = new WebSocket(v.webSocketDebuggerUrl); } catch (e) { stopWatcher(); throw e; }
   let seq = 0;
@@ -89,7 +89,7 @@ async function openBrowserConnection() {
       ws.addEventListener('open', res, { once: true });
       ws.addEventListener('error', () => rej(new Error('CDP 连接失败：请确认 Edge 正在运行且已为当前实例启用远程调试；端口文件可能过期。先查看 AI-GUIDE.md 的排错步骤，不要删除浏览器配置或强制关闭 Edge。')), { once: true });
     });
-    if (ACTIVE_PORT_FILE && HTTP_PORT > 0) consent.markConnected();
+    if (ACTIVE_PORT_FILE) consent.markConnected();
   } finally { stopWatcher(); }
   call.subscribe = (fn) => { observers.add(fn); return () => observers.delete(fn); };
   call.isOpen = () => ws.readyState === WebSocket.OPEN;
